@@ -1,7 +1,7 @@
 ---
 title: "ADR-0001: Flat Modular Packaging (pyproject.toml), Automated Architecture Tests, and CI/CD Governance"
 adr_id: "ADR-0001"
-status: "draft"
+status: "accepted"
 authors: ["@mnaatjes"]
 tags: ["architecture", "adr", "madr", "pyproject", "ci-cd", "governance", "pytest", "ruff", "mypy"]
 created_at: "2026-12-13"
