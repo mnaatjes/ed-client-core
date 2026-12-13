@@ -1,0 +1,120 @@
+---
+title: "RFC-0001: Flat Modular Library Architecture and Core Ingestion Package Best Practices"
+rfc_id: "RFC-0001"
+status: "draft"
+authors: ["@mnaatjes"]
+tags: ["architecture", "rfc", "core-ingestion-package", "flat-modular", "facade", "pep", "python"]
+created_at: "2026-12-13"
+last_updated_at: "2026-12-13"
+---
+
+# RFC-0001: Flat Modular Library Architecture and Core Ingestion Package Best Practices
+
+## 1. Summary & Context
+
+When decoupling `ed-fleet-client` into two single-paradigm client packages—`ed-state-client` (**Scoreboard / Pull**) and `ed-event-client` (**Doorbell / Push**)—three wire-to-domain ingestion stages are 100% duplicated across both clients:
+
+1. **Envelope Unwrapping:** Extracting nested JSON strings (`"payload"`, `"payload_json"`, or `"raw_payload"`) from `ed-telemetry` SSE/topic transport wrappers.
+2. **Domain Hydration:** Translating raw JSON dictionaries and 64-bit cockpit status bitmasks (`Flags`, `Flags2`) into strongly-typed `ed-models` dataclasses (`StatusTelemetry`, `JournalEvent`).
+3. **Historical Frame Filtering:** Dropping frames where `timestamp < session_start` so stream reconnects do not replay past events.
+
+This RFC establishes the architectural blueprint, best practices, dependency rules, and governing Python Enhancement Proposals (PEPs) for housing these three stages inside a dedicated **Core Ingestion Package (CIP)** named `ed-client-core`.
+
+---
+
+## 2. Best Practices: Flat Modular Library with a Top-Level Facade
+
+A **Flat Modular Library with a Top-Level Facade** organizes a focused Python package as shallow, single-responsibility modules beneath **one** package namespace, exposing a clean public API at `__init__.py`.
+
+### 2.1 Canonical Directory Topology
+
+```text
+ed-client-core/
+├── pyproject.toml
+├── README.md
+├── CHANGELOG.md
+├── architecture/
+├── src/
+│   └── ed_client_core/
+│       ├── __init__.py       # Top-Level Facade: curated public API (__all__)
+│       ├── py.typed          # PEP 561 marker for downstream type checkers
+│       ├── envelope.py       # Pure functions: unwrap transport Envelopes
+│       ├── hydrator.py       # Pure functions: dict/bitmask -> ed-models
+│       ├── filters.py        # Pure logic: Historical Frame Filtering
+│       ├── protocols.py      # PEP 544 Protocol interfaces for test injection
+│       └── stream.py         # Orchestrator: composes ed-transport + pipeline
+└── tests/
+    ├── test_envelope.py
+    ├── test_hydrator.py
+    ├── test_filters.py
+    └── test_stream.py
+```
+
+### 2.2 Core Structural Principles
+
+1. **Single Namespace Package (`src/ed_client_core/`):** Never place multiple top-level folders directly under `src/` (e.g., `src/envelope/`, `src/filters/`). Multiple top-level roots pollute Python's global import namespace and cause collisions with third-party packages.
+2. **Top-Level Facade (`__init__.py` + `__all__`):** Re-export the primary user-facing symbols (`HydratedStream`, `StreamConfig`, `unwrap_envelope`, `hydrate_frame`) in `ed_client_core/__init__.py` and declare `__all__` explicitly. Consuming libraries never have to memorize deep internal paths.
+3. **Pure Leaf Modules:** Keep `envelope.py`, `hydrator.py`, and `filters.py` completely free of network I/O and global mutable state. Pure functions accept plain inputs and return typed outputs, making unit testing instantaneous without mocking HTTP servers.
+4. **Protocol Seams Instead of Heavy Containers:** Define minimal `typing.Protocol` interfaces in `protocols.py` (for example, `RawFrameStreamProtocol`) so `stream.py` accepts either a real `ed-transport` `TransportClient` or an in-memory fake async iterator in unit tests—without needing a multi-file DI container or driving/driven adapter tree.
+5. **Dual-Tier Developer UX:**
+   - **Primary UX (90% of callers):** One flat import (`from ed_client_core import HydratedStream, StreamConfig`).
+   - **Advanced / Test UX:** Direct submodule import of pure primitives (`from ed_client_core.hydrator import hydrate_frame`).
+
+---
+
+## 3. Best Practices: Core Ingestion Package (CIP) Architecture
+
+Major cloud SDK families (AWS `botocore`, Google `google-api-core`, Azure `azure-core`) follow strict invariants for shared core ingestion layers sitting directly underneath specialized client SDKs:
+
+### 3.1 Dependency Boundary Rules
+
+| Package | Direct Dependency of `ed-client-core`? | Rationale |
+| :--- | :--- | :--- |
+| **`ed-transport`** | **Yes** | Directly imported by `stream.py` to open resilient SSE streams and execute `GET` requests. |
+| **`ed-models`** | **Yes** | Directly imported by `hydrator.py` to construct `StatusTelemetry` and `JournalEvent` dataclasses. |
+| **`ed-telemetry`** | **No (Strictly Forbidden)** | `ed-telemetry` is a separate network daemon (**The Game**). Clients communicate with it over HTTP/SSE, never via Python `import`. |
+| **`ed-state-client` / `ed-event-client`** | **No (Strictly Forbidden)** | Upper-layer clients depend downward on `ed-client-core`. Lower layers must never know upper layers exist (acyclic DAG). |
+| **`ed-ui` / `ed-integration-smoke`** | **No (Strictly Forbidden)** | UI applications and integration test harnesses must never leak into core ingestion libraries. |
+
+### 3.2 Operational & Runtime Invariants
+
+1. **Zero Business State & Zero Callback Dispatch:** `ed-client-core` holds no RAM **Snapshots**, runs no **Reducers**, and maintains no **Event Bus**. Its sole output is a typed asynchronous stream (`AsyncIterator[StatusTelemetry | JournalEvent]`).
+2. **Pull-Paced Backpressure (`async for`):** Exposing the hydrated stream as an `AsyncIterator` lets each consuming package (`ed-state-client` or `ed-event-client`) pull the next hydrated item only when ready, preventing unbounded memory growth.
+3. **Fault Isolation on Malformed Frames:** A single unparseable JSON frame or unknown Frontier event schema must be logged and skipped (or yielded via an explicit diagnostic hook)—never crash the long-lived SSE ingestion loop.
+4. **Explicit Direct Dependencies in Consumers:** Consuming packages (`ed-state-client`, `ed-event-client`) declare `ed-client-core` in their `pyproject.toml`, and also explicitly declare `ed-models` if they import `ed_models` types directly. They do **not** need to declare `ed-transport` unless they import it directly.
+
+---
+
+## 4. Objective Trade-Off Matrix
+
+| Decision Driver | Option A: Flat Modular + Top-Level Facade *(Proposed)* | Option B: Full Hexagonal Template (`core/ports/adapters/bootstrap`) | Option C: Multi-Top-Level `src/{a,b,c}/` |
+| :--- | :--- | :--- | :--- |
+| **Cognitive Load & Readability** | **High** — 6 flat files, 1-level imports, immediate clarity. | **Low** — 4 nested layers and DI boilerplate for ~200 lines of plumbing. | **Medium** — Shallow files, but unclear package ownership. |
+| **Import UX for Downstream Clients** | **Best** — `from ed_client_core import HydratedStream`. | **Verbose** — Deep paths or mandatory container factory calls. | **Fragile** — Global namespace collisions (`import filters`). |
+| **Unit Testability** | **High** — Pure leaf functions + PEP 544 `Protocol` injection. | **High** — Explicit ABC ports and mock adapters. | **High** — Pure functions, but awkward packaging metadata. |
+| **Appropriateness for CIP Scope** | **Ideal** — Proportional to stateless ingestion plumbing. | **Over-engineered** — Best reserved for stateful domains (`ed-state-client`). | **Anti-pattern** — Violates Python packaging conventions. |
+
+---
+
+## 5. Relevant Python Enhancement Proposals (PEPs)
+
+The following PEPs directly govern the packaging, typing, dependency declarations, and runtime contracts of `ed-client-core`:
+
+| PEP | Title | Direct Application to `ed-client-core` |
+| :--- | :--- | :--- |
+| **PEP 508** | *Dependency Specification for Python Software Packages* | Governs exact dependency strings in `pyproject.toml` (`dependencies = ["ed-models", "ed-transport"]`) and environment markers. Enforces the Direct Dependency Rule. |
+| **PEP 517 & PEP 518** | *Build-System Independent Builds & `pyproject.toml`* | Standardizes isolated builds (`hatchling`) and build-time dependency declaration inside `pyproject.toml` without legacy `setup.py`. |
+| **PEP 621** | *Storing Project Metadata in `pyproject.toml`* | Standardizes `[project]` metadata (`name`, `version`, `requires-python`, `dependencies`) across all `ed-*` repositories. |
+| **PEP 544** | *Protocols: Structural Subtyping (Static Duck Typing)* | Enables lightweight dependency injection in `protocols.py` (`class RawFrameStream(Protocol)`) so `stream.py` stays decoupled from concrete `ed-transport` internals during unit tests—without ABC inheritance boilerplate. |
+| **PEP 561** | *Distributing and Packaging Type Information* | Requires an empty `src/ed_client_core/py.typed` marker file so downstream strict MyPy checks in `ed-state-client` and `ed-event-client` trust `ed-client-core`'s type annotations. |
+| **PEP 525** | *Asynchronous Generators* | Governs `async def open_stream(...) -> AsyncIterator[...]: yield ...`, providing native `async for` consumption and natural backpressure. |
+| **PEP 420** | *Implicit Namespace Packages* | Explains why `ed-client-core` intentionally uses a **regular package** (with `__init__.py` as the Top-Level Facade) rather than an implicit namespace package, ensuring explicit public API exports via `__all__`. |
+| **PEP 8** | *Style Guide for Python Code (`__all__` & Imports)* | Governs explicit `__all__` declaration in `__init__.py`, snake_case module naming, and clean top-level public vs. `_private` naming boundaries. |
+
+---
+
+## 6. Lifecycle & Next Steps
+
+1. **Review:** Confirm consensus on Option A (Flat Modular + Top-Level Facade) and the dependency/PEP invariants above.
+2. **Elaboration — Freeze ADR:** Promote the accepted decision into immutable MADR 3.0 record `architecture/adr/0001_flat_modular_core_ingestion_architecture.md`.
+3. **Elaboration — Draft SDD:** Author IEEE 1016 design spec `architecture/designs/0001_core_ingestion_pipeline_sdd.md` specifying exact function signatures, error handling, and phased PR milestones before writing `src/`.
