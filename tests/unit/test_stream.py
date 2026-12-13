@@ -104,3 +104,30 @@ async def test_hydrated_stream_replay_mode_keeps_historical_frames() -> None:
     items = [item async for item in HydratedStream(config, raw_stream=fake)]
     assert len(items) == 1
     assert isinstance(items[0], StatusTelemetry)
+
+
+@pytest.mark.asyncio
+async def test_hydrated_stream_forwards_api_key_as_default_headers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: list[dict[str, str] | None] = []
+
+    class _DummyTransport:
+        async def aclose(self) -> None:
+            return None
+
+    def _fake_factory(*, default_headers: dict[str, str] | None = None) -> _DummyTransport:
+        captured.append(default_headers)
+        return _DummyTransport()
+
+    monkeypatch.setattr("ed_client_core.stream.create_async_transport_client", _fake_factory)
+
+    async with HydratedStream(StreamConfig(api_key="top-secret")):
+        pass
+    async with HydratedStream(StreamConfig(api_key=None)):
+        pass
+
+    assert captured == [
+        {"X-API-Key": "top-secret", "Authorization": "Bearer top-secret"},
+        None,
+    ]

@@ -69,9 +69,19 @@ class HydratedStream:
         """Immutable stream configuration."""
         return self._config
 
+    def _build_default_headers(self) -> dict[str, str] | None:
+        if not self._config.api_key:
+            return None
+        return {
+            "X-API-Key": self._config.api_key,
+            "Authorization": f"Bearer {self._config.api_key}",
+        }
+
     async def __aenter__(self) -> HydratedStream:
         if self._injected_stream is None and self._owned_client is None:
-            self._owned_client = create_async_transport_client()
+            self._owned_client = create_async_transport_client(
+                default_headers=self._build_default_headers()
+            )
         return self
 
     async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
@@ -87,7 +97,9 @@ class HydratedStream:
         if self._injected_stream is not None:
             return self._injected_stream
         if self._owned_client is None:
-            self._owned_client = create_async_transport_client()
+            self._owned_client = create_async_transport_client(
+                default_headers=self._build_default_headers()
+            )
         return cast(RawFrameStreamProtocol, self._owned_client)
 
     async def __aiter__(self) -> AsyncIterator[StatusTelemetry | JournalEvent]:
