@@ -1,7 +1,7 @@
 ---
 title: "ADR-0003: Design, Scope Boundaries, and Offline Unit Testing of Core Ingestion Modules and Subpackages"
 adr_id: "ADR-0003"
-status: "draft"
+status: "accepted"
 authors: ["@mnaatjes"]
 tags: ["architecture", "adr", "madr", "envelope", "hydrator", "filters", "stream", "testing", "ed-client-core"]
 created_at: "2026-12-13"

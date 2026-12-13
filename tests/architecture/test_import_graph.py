@@ -71,6 +71,15 @@ def test_internal_import_graph_is_acyclic() -> None:
             _dfs(mod)
 
 
+ALLOWED_INTERNAL_IMPORTS: dict[str, set[str]] = {
+    "envelope": set(),
+    "protocols": set(),
+    "filters": {"envelope"},
+    "hydrator": {"envelope"},
+    "stream": {"envelope", "filters", "hydrator", "protocols"},
+}
+
+
 def test_pure_leaf_modules_have_no_network_or_stream_imports() -> None:
     """Enforce RFC 2.2: pure leaf modules never import stream or network/transport libraries."""
     for py_file in PKG_ROOT.rglob("*.py"):
@@ -85,3 +94,28 @@ def test_pure_leaf_modules_have_no_network_or_stream_imports() -> None:
             assert root_target not in BANNED_LEAF_IMPORTS and last_target != "stream", (
                 f"Pure leaf module {rel} must not import {target!r}"
             )
+
+
+def test_strict_internal_layer_allowlist_and_transport_boundary() -> None:
+    """Enforce ADR-0002: strict internal DAG allowlist and stream.py-only ed_transport."""
+    for py_file in PKG_ROOT.rglob("*.py"):
+        rel = py_file.relative_to(PKG_ROOT)
+        if rel.parts == ("__init__.py",):
+            continue
+        top_stem = rel.parts[0].removesuffix(".py")
+        mod = _module_name_for_path(py_file)
+        allowed = ALLOWED_INTERNAL_IMPORTS.get(top_stem, set())
+
+        for target in _resolve_import_targets(py_file, mod):
+            root_target = target.split(".")[0]
+            if root_target == "ed_transport":
+                assert top_stem == "stream", (
+                    f"Only stream.py may import ed_transport (found in {rel})"
+                )
+            if target.startswith("ed_client_core."):
+                target_top = target.split(".")[1]
+                if target_top != top_stem:
+                    assert target_top in allowed, (
+                        f"Disallowed internal import {top_stem} -> {target_top} in {rel} "
+                        f"(allowed: {sorted(allowed)})"
+                    )

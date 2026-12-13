@@ -49,42 +49,48 @@ def test_facades_declare_sorted_all_and_explicit_reexports() -> None:
                     )
 
 
-def test_root_facade_contains_zero_logic_and_pep562_parity() -> None:
-    """Enforce RFC 2.4 / RISK-07 / PEP 562: zero logic in __init__.py; __dir__ with __getattr__."""
-    init_file = PKG_ROOT / "__init__.py"
-    tree = ast.parse(init_file.read_text(encoding="utf-8"), filename=str(init_file))
+def test_all_facades_contain_zero_logic_and_pep562_parity() -> None:
+    """Enforce RFC 2.4 / ADR-0002 / RISK-07: zero logic in all __init__.py files."""
     allowed_assigns = {"__all__", "__version__"}
-    defined_funcs: set[str] = set()
 
-    for idx, node in enumerate(tree.body):
-        if (
-            idx == 0
-            and isinstance(node, ast.Expr)
-            and isinstance(node.value, ast.Constant)
-            and isinstance(node.value.value, str)
-        ):
-            continue
-        if isinstance(node, ast.ImportFrom):
-            continue
-        if isinstance(node, ast.Assign):
-            targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
-            assert targets and all(t in allowed_assigns for t in targets), (
-                f"Disallowed assignment in {init_file}: {targets}"
+    for init_file in _iter_facade_files():
+        tree = ast.parse(init_file.read_text(encoding="utf-8"), filename=str(init_file))
+        defined_funcs: set[str] = set()
+
+        for idx, node in enumerate(tree.body):
+            if (
+                idx == 0
+                and isinstance(node, ast.Expr)
+                and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)
+            ):
+                continue
+            if isinstance(node, ast.ImportFrom):
+                continue
+            if isinstance(node, ast.Assign):
+                targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
+                assert targets and all(t in allowed_assigns for t in targets), (
+                    f"Disallowed assignment in {init_file}: {targets}"
+                )
+                continue
+            if isinstance(node, ast.If):
+                is_type_checking = (
+                    isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING"
+                )
+                assert is_type_checking, f"Only `if TYPE_CHECKING:` allowed in {init_file}"
+                continue
+            if isinstance(node, ast.FunctionDef) and node.name in {"__getattr__", "__dir__"}:
+                defined_funcs.add(node.name)
+                continue
+            raise AssertionError(
+                f"Disallowed top-level node {type(node).__name__} in {init_file} "
+                "(zero-logic invariant)"
             )
-            continue
-        if isinstance(node, ast.If):
-            is_type_checking = isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING"
-            assert is_type_checking, f"Only `if TYPE_CHECKING:` allowed in {init_file}"
-            continue
-        if isinstance(node, ast.FunctionDef) and node.name in {"__getattr__", "__dir__"}:
-            defined_funcs.add(node.name)
-            continue
-        raise AssertionError(
-            f"Disallowed top-level node {type(node).__name__} in {init_file} (zero-logic invariant)"
-        )
 
-    if "__getattr__" in defined_funcs:
-        assert "__dir__" in defined_funcs, "PEP 562: __dir__ must accompany __getattr__"
+        if "__getattr__" in defined_funcs:
+            assert "__dir__" in defined_funcs, (
+                f"PEP 562: __dir__ must accompany __getattr__ in {init_file}"
+            )
 
 
 def test_root_facade_curated_surface_and_importability() -> None:

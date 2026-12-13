@@ -1,34 +1,30 @@
-# TODO: ADR-0001 Implementation Checklist
+# TODO: ADR-0002, ADR-0003 & ADR-0004 Implementation Checklist
 
-Ad-hoc task tracker for implementing [ADR-0001](architecture/adr/0001_flat_modular_packaging_and_automated_governance_ci.md) on branch `feat/adr-0001-packaging-and-governance-ci`.
+Ad-hoc task tracker for branch `feat/core-ingestion-pipeline`.
 
-## Packaging & Package Root
+## Process 1: ADR-0002 (Ingestion Invariants, Subpackage Governance & CI Extensions)
 
-- [x] Create `pyproject.toml` (PEP 508/517/518/621, `hatchling`, Ruff, MyPy `--strict`, Pytest).
-- [x] Create minimal `src/ed_client_core/__init__.py` Top-Level Facade (`__version__`, sorted `__all__`).
-- [x] Create PEP 561 marker `src/ed_client_core/py.typed`.
+- [x] Add `ed-models` and `ed-transport` to `pyproject.toml` (`dependencies`, `[tool.uv.sources]`, MyPy overrides) and run `uv sync --extra dev`.
+- [x] Extend `tests/architecture/test_import_graph.py` with strict internal DAG allowlist (`ALLOWED_INTERNAL_IMPORTS`) and `stream.py`-only `ed_transport` rule.
+- [x] Extend `tests/architecture/test_facade.py` to enforce zero-logic AST & PEP 562 parity on **all** `__init__.py` files (root + subpackages).
+- [x] Extend `tests/architecture/test_topology.py` with zero-state / zero-event-bus identifier guard (`RISK-16`).
+- [x] Update `.github/workflows/ci.yml` wheel verification to check all modules and `hydrator/` subpackage inside `dist/*.whl`.
 
-## Automated Architecture Test Suite (`tests/architecture/`)
+## Process 2: ADR-0003 (Core Ingestion Modules, `hydrator/` Subpackage & Offline Unit Tests)
 
-- [x] Create `tests/architecture/test_facade.py` (zero-logic AST, side-effect-free import, sorted `__all__` + `as` re-exports on root & subpackages, <= 15 symbol cap, PEP 562 `__dir__` parity).
-- [x] Create `tests/architecture/test_topology.py` (single `src/` root, `py.typed`, `_`-prefixed subpackage internals, 400/200 SLOC caps, banned junk-drawer/DDD names, >= 2-sibling Shared-Symbol Exception).
-- [x] Create `tests/architecture/test_import_graph.py` (strict DAG / zero cycles, leaf module isolation from `stream`, banned network/transport imports in leaf modules).
-- [x] Create `tests/architecture/test_dependencies.py` (PEP 508 direct dependency verification via `tomllib` + `sys.stdlib_module_names`, zero forbidden/upward dependencies).
+- [x] Implement `src/ed_client_core/envelope.py` (`unwrap_envelope`, `extract_frame_timestamp`) + `tests/unit/test_envelope.py`.
+- [x] Implement `src/ed_client_core/hydrator/{__init__.py, _status.py, _journal.py, _router.py}` + `tests/unit/test_hydrator_{status,journal,router}.py`.
+- [x] Implement `src/ed_client_core/filters.py` (`HistoricalFrameFilter` with UTC `datetime` normalization) + `tests/unit/test_filters.py`.
+- [x] Implement `src/ed_client_core/protocols.py` (`RawFrameStreamProtocol`) + `src/ed_client_core/stream.py` (`StreamConfig`, `HydratedStream`) + `tests/unit/test_stream.py`.
 
-## Offline Unit-Test Guard (`tests/unit/`)
+## Process 3: ADR-0004 (Top-Level Facade Exposure & UX Verification)
 
-- [x] Create `tests/unit/conftest.py` autouse socket-blocking fixture (`UC-03`).
-- [x] Create `tests/unit/test_offline_socket_guard.py` verifying real network sockets are blocked.
+- [x] Expose curated 9-symbol Top-Level Facade in `src/ed_client_core/__init__.py` (sorted `__all__`, explicit `as` re-exports).
+- [x] Create `tests/unit/test_public_facade_ux.py` verifying exact `__all__` contract, streaming UX recipe, and single-payload seeding UX recipe.
+- [x] Update `README.md` with verified Top-Level Facade quickstart recipes.
+- [x] Promote `ADR-0002`, `ADR-0003`, `ADR-0004` to `accepted` and update `architecture/adr/README.md` + `CHANGELOG.md`.
 
-## Verification Script & CI/CD
+## Final Verification
 
-- [x] Create `scripts/verify.py` unified local/CI quality gate runner.
-- [x] Create `.pre-commit-config.yaml`.
-- [x] Create `.github/workflows/ci.yml` (Ruff, MyPy, Pytest, `uv build` wheel `py.typed` check).
-
-## Governance & Verification
-
-- [x] Promote `ADR-0001` status to `accepted` and update `architecture/adr/README.md` + `CHANGELOG.md`.
-- [x] Run `uv sync --extra dev` and `.venv/bin/python scripts/verify.py` (all gates green).
-- [x] Run `uv build` and verify `py.typed` is packaged inside the built `.whl`.
-- [x] Commit, push branch, and open PR #2 on `mnaatjes/ed-client-core`.
+- [x] Run `.venv/bin/python scripts/verify.py` (Ruff lint/format, MyPy `--strict`, all architecture & offline unit tests green).
+- [x] Run `uv build --wheel` and verify all modules, `hydrator/`, and `py.typed` exist inside the built `.whl`.

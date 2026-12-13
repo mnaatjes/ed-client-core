@@ -1,24 +1,45 @@
 # `ed-client-core`
 
-Core ingestion library for the *Elite Dangerous* telemetry client ecosystem.
-
-## Status
-
-**Phase:** Unified Process — **Inception** (Architecture & Specification Only; no implementation code yet).
+Core telemetry ingestion library for the *Elite Dangerous* client ecosystem (`ed-state-client` and `ed-event-client`).
 
 ## Responsibility
 
-`ed-client-core` sits directly underneath specialized telemetry clients (`ed-state-client` and `ed-event-client`) as a thin, stateless ingestion package. It consolidates the three shared wire-to-domain pipeline stages so downstream clients never duplicate protocol parsing:
+`ed-client-core` consolidates the three shared wire-to-domain ingestion stages underneath specialized clients so downstream packages never duplicate protocol parsing:
 
-1. **Envelope Unwrapping:** Extracting nested JSON payloads (`"payload"`, `"payload_json"`, `"raw_payload"`) from `ed-telemetry` transport wrappers.
-2. **Domain Hydration:** Translating raw JSON dictionaries and 64-bit cockpit bitmasks (`Flags`, `Flags2`) into strongly-typed `ed-models` dataclasses (`StatusTelemetry`, `JournalEvent`).
-3. **Historical Frame Filtering:** Dropping stale frames where `timestamp < session_start` so reconnects never replay past events.
+1. **Envelope Unwrapping (`envelope.py`):** Extracts nested JSON payloads (`"raw_payload"`, `"payload_json"`, `"payload"`) from `ed-telemetry` wrappers.
+2. **Domain Hydration (`hydrator/`):** Translates raw JSON dictionaries and 64-bit status bitmasks into typed `ed-models` dataclasses (`StatusTelemetry`, `JournalEvent`).
+3. **Historical Frame Filtering (`filters.py`):** Drops replayed frames where `timestamp < since_timestamp` using timezone-aware UTC normalization.
+
+## Quickstart (Top-Level Facade)
+
+### Consuming a Live Hydrated Stream
+
+```python
+from ed_client_core import HydratedStream, StreamConfig
+
+config = StreamConfig(base_url="http://localhost:8080")
+async with HydratedStream(config) as stream:
+    async for item in stream:  # StatusTelemetry | JournalEvent
+        print(item)
+```
+
+### Hydrating Single Payloads (REST State Seeding)
+
+```python
+from ed_client_core import hydrate_frame, hydrate_journal_event, hydrate_status, unwrap_envelope
+```
+
+## Verification
+
+```bash
+uv sync --extra dev
+.venv/bin/python scripts/verify.py
+```
 
 ## Architecture & Governance
 
-All internal design decisions, risks, and RFCs live strictly under [`architecture/`](architecture/README.md):
+All internal design decisions, risks, use-cases, and RFCs live strictly under [`architecture/`](architecture/README.md):
 
 - **Governance Index:** [`architecture/README.md`](architecture/README.md)
-- **Active RFC:** [`architecture/rfcs/0001_flat_modular_core_ingestion_package_architecture.md`](architecture/rfcs/0001_flat_modular_core_ingestion_package_architecture.md)
+- **ADRs:** [`architecture/adr/README.md`](architecture/adr/README.md)
 - **Risk Register:** [`architecture/risk/risk-list.md`](architecture/risk/risk-list.md)
-- **ADR Index:** [`architecture/adr/README.md`](architecture/adr/README.md)
