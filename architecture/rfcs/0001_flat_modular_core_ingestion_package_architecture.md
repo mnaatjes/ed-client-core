@@ -60,6 +60,85 @@ ed-client-core/
    - **Primary UX (90% of callers):** One flat import (`from ed_client_core import HydratedStream, StreamConfig`).
    - **Advanced / Test UX:** Direct submodule import of pure primitives (`from ed_client_core.hydrator import hydrate_frame`).
 
+### 2.3 Module-to-Subpackage Promotion & Package-by-Feature Rules
+
+#### Canonical Python Terminology
+
+- **Package:** A directory containing `__init__.py` (`src/ed_client_core/`).
+- **Module (or Submodule):** A single `.py` file inside a package (`envelope.py`, `hydrator.py`, `filters.py`).
+- **Subpackage:** A directory containing `__init__.py` nested inside a parent package (`src/ed_client_core/hydrator/`).
+
+#### Promotion Invariants (When a Module Becomes a Subpackage)
+
+Every component under `src/ed_client_core/` starts as a single `.py` **Module**. Promote a **Module** to a **Subpackage** if and only if **at least one** of the following conditions holds:
+
+1. **Size Threshold:** The module exceeds **~300–400 lines** of production code, degrading single-glance readability.
+2. **Divergent Input/Parsing Mechanics:** The module handles two or more structurally distinct data formats (for example, `Status.json` 64-bit bitmasks vs. 285+ named Frontier Journal event schemas).
+3. **Independent Reasons to Change:** Changes to one sub-responsibility repeatedly touch unrelated logic in the same file, increasing regression risk.
+
+**Non-Breaking Promotion Invariant:** Promoting `hydrator.py` to `hydrator/` **must never break downstream imports**. The new `hydrator/__init__.py` must re-export every public symbol previously defined in `hydrator.py` and declare `__all__`, preserving both `from ed_client_core import hydrate_frame` and `from ed_client_core.hydrator import hydrate_frame`.
+
+#### Package-by-Feature vs. Package-by-Layer Invariants
+
+Inside any promoted subpackage, organize private files strictly by **Package-by-Feature (Functional Cohesion)** rather than **Package-by-Layer (Technical Structure)**:
+
+| Rule | Enforcement Invariant |
+| :--- | :--- |
+| **Private Prefix (`_`)** | All internal implementation modules inside a subpackage must use a leading underscore (`_status.py`, `_journal.py`). Only `__init__.py` is public. |
+| **Functional Cohesion** | Group code by **what data shape or capability it owns** (`_status.py`, `_journal.py`) so fixing a bug requires opening one file (Locality of Change). |
+| **No Junk-Drawer / Layer Files** | Do **not** create structural layer files (`_classes.py`, `_controllers.py`, `_helpers.py`, `_utils.py`) or DDD/Hexagonal layers (`entities/`, `repositories/`, `ports/`) inside a CIP subpackage. |
+| **Shared-Symbol Exception** | Create a structural file (`_errors.py` or `_types.py`) **only** when **2 or more** sibling files inside the subpackage require the exact same exception or type, preventing circular imports. |
+| **Bounded File Size** | Keep each private `_`-prefixed module focused (~50–150 lines) with isolated unit tests. |
+
+#### Subpackage Directory Topology Example (`hydrator/` Promoted)
+
+```text
+src/ed_client_core/
+├── __init__.py             # Top-Level Package Facade (public API)
+├── py.typed                # PEP 561 typing marker
+├── envelope.py             # Remains a single Module (< 300 lines)
+├── filters.py              # Remains a single Module (< 300 lines)
+├── protocols.py            # PEP 544 Protocol seams for testing
+├── stream.py               # Composes ed-transport + pipeline
+└── hydrator/               # Promoted Subpackage (Package-by-Feature)
+    ├── __init__.py         # Subpackage Facade: re-exports hydrate_frame (__all__)
+    ├── _status.py          # Private: Status.json & 64-bit bitmask hydration
+    ├── _journal.py         # Private: Frontier Journal event hydration
+    └── _errors.py          # Private (Exception Rule): HydrationError shared by _status & _journal
+```
+
+### 2.4 Top-Level Facade (`__init__.py`) Rules & Invariants
+
+Independent of business logic, `src/ed_client_core/__init__.py` acts as the package's curated public boundary and must obey **5 strict architectural invariants**:
+
+| Invariant | Rule | Rationale |
+| :--- | :--- | :--- |
+| **1. Zero Logic & Zero Import-Time Side Effects** | `__init__.py` contains **no implementation logic**—only re-exports, `__all__`, and optional `__version__`. Importing the package must never open sockets, read environment variables, configure root loggers, or mutate global state. | Guarantees fast, deterministic `import` in tests, CLIs, and type checkers (`RISK-07`). |
+| **2. Explicit `__all__` & Explicit Re-Exports** | Ban wildcard imports (`from .mod import *`). Declare a sorted `__all__` list and use explicit re-export syntax (`from .stream import HydratedStream as HydratedStream`). | Satisfies `mypy --strict` (`--no-implicit-reexport`) and prevents accidental leakage of internal helpers (`RISK-04`). |
+| **3. Curated Minimal Surface Area** | Export only primary entrypoints, configuration dataclasses, public exceptions, and core protocols (~5–15 symbols). Keep internal helpers out of `__init__.py`. | Minimizes public API surface so internal modules can be refactored freely without breaking callers (`RISK-05`). |
+| **4. SemVer Stability Contract** | Every symbol listed in `__all__` is a binding Semantic Versioning promise. Renaming or removing any symbol in `__all__` requires a `DeprecationWarning` cycle or a **MAJOR** version bump. | Protects downstream packages (`ed-state-client`, `ed-event-client`) from surprise breaking upgrades. |
+| **5. Fast Startup (PEP 562 Lazy Loading)** | Keep top-level imports lightweight. If an optional heavy dependency is ever introduced, load it lazily via module-level `__getattr__` (PEP 562) rather than eagerly at import time. | Keeps baseline package import latency minimal for all consumers. |
+
+#### Canonical `__init__.py` Pattern
+
+```python
+"""Public Top-Level Facade for ed-client-core."""
+
+from .envelope import unwrap_envelope as unwrap_envelope
+from .filters import HistoricalFrameFilter as HistoricalFrameFilter
+from .hydrator import hydrate_frame as hydrate_frame
+from .stream import HydratedStream as HydratedStream
+from .stream import StreamConfig as StreamConfig
+
+__all__ = [
+    "HistoricalFrameFilter",
+    "HydratedStream",
+    "StreamConfig",
+    "hydrate_frame",
+    "unwrap_envelope",
+]
+```
+
 ---
 
 ## 3. Best Practices: Core Ingestion Package (CIP) Architecture
@@ -107,6 +186,7 @@ The following PEPs directly govern the packaging, typing, dependency declaration
 | **PEP 621** | *Storing Project Metadata in `pyproject.toml`* | Standardizes `[project]` metadata (`name`, `version`, `requires-python`, `dependencies`) across all `ed-*` repositories. |
 | **PEP 544** | *Protocols: Structural Subtyping (Static Duck Typing)* | Enables lightweight dependency injection in `protocols.py` (`class RawFrameStream(Protocol)`) so `stream.py` stays decoupled from concrete `ed-transport` internals during unit tests—without ABC inheritance boilerplate. |
 | **PEP 561** | *Distributing and Packaging Type Information* | Requires an empty `src/ed_client_core/py.typed` marker file so downstream strict MyPy checks in `ed-state-client` and `ed-event-client` trust `ed-client-core`'s type annotations. |
+| **PEP 562** | *Module `__getattr__` and `__dir__`* | Enables lazy loading of optional heavy dependencies or emitting `DeprecationWarning` on deprecated Top-Level Facade symbols without slowing down baseline `import ed_client_core`. |
 | **PEP 525** | *Asynchronous Generators* | Governs `async def open_stream(...) -> AsyncIterator[...]: yield ...`, providing native `async for` consumption and natural backpressure. |
 | **PEP 420** | *Implicit Namespace Packages* | Explains why `ed-client-core` intentionally uses a **regular package** (with `__init__.py` as the Top-Level Facade) rather than an implicit namespace package, ensuring explicit public API exports via `__all__`. |
 | **PEP 8** | *Style Guide for Python Code (`__all__` & Imports)* | Governs explicit `__all__` declaration in `__init__.py`, snake_case module naming, and clean top-level public vs. `_private` naming boundaries. |

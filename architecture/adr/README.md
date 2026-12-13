@@ -15,4 +15,4 @@ All Architectural Decision Records (ADRs) follow the **MADR 3.0** format and are
 
 | ID | Title | Status | Date | Supersedes |
 | :--- | :--- | :--- | :--- | :--- |
-| *(None yet)* | *Awaiting consensus on [RFC-0001](../rfcs/0001_flat_modular_core_ingestion_package_architecture.md)* | — | — | — |
+| [ADR-0001](0001_flat_modular_packaging_and_automated_governance_ci.md) | Flat Modular Packaging (`pyproject.toml`), Automated Architecture Tests, and CI/CD Governance | `draft` | 2026-12-13 | — |

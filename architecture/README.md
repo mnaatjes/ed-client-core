@@ -24,7 +24,7 @@ This directory is the Single Source of Truth (SSoT) for internal engineering gov
 | :--- | :--- | :--- | :--- |
 | [`rfcs/`](rfcs/) | Inception — Consensus | Collaborative Engineering RFCs | Active (`0001` drafted) |
 | [`risk/`](risk/) | Project Management | Barry Boehm Master Risk Register ($RE = P \times I$) | Active (`risk-list.md`) |
-| [`use-cases/`](use-cases/) | Requirements | RUP Use-Case Specifications (Cockburn Sea-Level) | Pending Elaboration |
+| [`use-cases/`](use-cases/) | Requirements | RUP Use-Case Specifications (Cockburn Sea-Level) | Active (`UC-01`–`UC-04` drafted) |
 | [`adr/`](adr/) | Analysis & Design | Immutable MADR 3.0 Decision Records | Indexed (`README.md`) |
 | [`designs/`](designs/) | Analysis & Design | IEEE 1016 Software Design Documents (SDDs) | Pending Elaboration |
 | [`api/`](api/) | Interface Contracts | OpenAPI 3.1 / AsyncAPI / Protocol Contracts | Pending Elaboration |
