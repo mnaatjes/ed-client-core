@@ -1,7 +1,7 @@
 ---
 title: "ADR-0002: Ingestion Pipeline Invariants, Subpackage Governance, and CI Enforcement Extensions"
 adr_id: "ADR-0002"
-status: "draft"
+status: "accepted"
 authors: ["@mnaatjes"]
 tags: ["architecture", "adr", "madr", "ci-cd", "governance", "invariants", "ingestion", "ed-client-core"]
 created_at: "2026-12-13"

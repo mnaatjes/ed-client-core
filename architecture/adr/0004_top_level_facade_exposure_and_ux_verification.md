@@ -1,7 +1,7 @@
 ---
 title: "ADR-0004: Top-Level Facade Exposure, Downstream UX Ergonomics, and Facade Verification"
 adr_id: "ADR-0004"
-status: "draft"
+status: "accepted"
 authors: ["@mnaatjes"]
 tags: ["architecture", "adr", "madr", "facade", "ux", "public-api", "semver", "ed-client-core"]
 created_at: "2026-12-13"

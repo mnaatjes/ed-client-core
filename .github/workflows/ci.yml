@@ -29,16 +29,28 @@ jobs:
       - name: Run ADR-0001 unified quality gate
         run: uv run python scripts/verify.py
 
-      - name: Build wheel and verify PEP 561 py.typed marker
+      - name: Build wheel and verify PEP 561 py.typed and package manifest
         run: |
           uv build --wheel
           uv run python -c "
           import glob, zipfile
           wheels = glob.glob('dist/*.whl')
           assert len(wheels) == 1, f'Expected 1 wheel, found {wheels}'
+          expected = {
+              'ed_client_core/__init__.py',
+              'ed_client_core/py.typed',
+              'ed_client_core/envelope.py',
+              'ed_client_core/filters.py',
+              'ed_client_core/protocols.py',
+              'ed_client_core/stream.py',
+              'ed_client_core/hydrator/__init__.py',
+              'ed_client_core/hydrator/_status.py',
+              'ed_client_core/hydrator/_journal.py',
+              'ed_client_core/hydrator/_router.py',
+          }
           with zipfile.ZipFile(wheels[0]) as zf:
-              names = zf.namelist()
-              assert 'ed_client_core/py.typed' in names, f'py.typed missing from wheel: {names}'
-              assert 'ed_client_core/__init__.py' in names, f'__init__.py missing from wheel: {names}'
+              names = set(zf.namelist())
+              missing = expected - names
+              assert not missing, f'Missing files from wheel: {sorted(missing)}'
           print('Wheel verified:', wheels[0])
           "

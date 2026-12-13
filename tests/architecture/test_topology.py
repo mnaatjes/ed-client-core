@@ -15,10 +15,18 @@ BANNED_STEMS = {
     "adapters",
     "classes",
     "controllers",
+    "dedup",
+    "dispatcher",
     "entities",
+    "event_bus",
     "helpers",
     "ports",
+    "projection",
+    "reducer",
+    "reducers",
     "repositories",
+    "state_engine",
+    "state_store",
     "utils",
 }
 SHARED_SYMBOL_EXCEPTION_FILES = {"_errors.py", "_types.py"}
