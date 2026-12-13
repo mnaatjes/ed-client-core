@@ -1,5 +1,7 @@
 # `ed-client-core`
 
+[![Version](https://img.shields.io/badge/version-v0.1.0-blue.svg)](CHANGELOG.md)
+
 Core telemetry ingestion library for the *Elite Dangerous* client ecosystem (`ed-state-client` and `ed-event-client`).
 
 ## Responsibility
