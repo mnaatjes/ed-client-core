@@ -60,6 +60,53 @@ ed-client-core/
    - **Primary UX (90% of callers):** One flat import (`from ed_client_core import HydratedStream, StreamConfig`).
    - **Advanced / Test UX:** Direct submodule import of pure primitives (`from ed_client_core.hydrator import hydrate_frame`).
 
+### 2.3 Module-to-Subpackage Promotion & Package-by-Feature Rules
+
+#### Canonical Python Terminology
+
+- **Package:** A directory containing `__init__.py` (`src/ed_client_core/`).
+- **Module (or Submodule):** A single `.py` file inside a package (`envelope.py`, `hydrator.py`, `filters.py`).
+- **Subpackage:** A directory containing `__init__.py` nested inside a parent package (`src/ed_client_core/hydrator/`).
+
+#### Promotion Invariants (When a Module Becomes a Subpackage)
+
+Every component under `src/ed_client_core/` starts as a single `.py` **Module**. Promote a **Module** to a **Subpackage** if and only if **at least one** of the following conditions holds:
+
+1. **Size Threshold:** The module exceeds **~300–400 lines** of production code, degrading single-glance readability.
+2. **Divergent Input/Parsing Mechanics:** The module handles two or more structurally distinct data formats (for example, `Status.json` 64-bit bitmasks vs. 285+ named Frontier Journal event schemas).
+3. **Independent Reasons to Change:** Changes to one sub-responsibility repeatedly touch unrelated logic in the same file, increasing regression risk.
+
+**Non-Breaking Promotion Invariant:** Promoting `hydrator.py` to `hydrator/` **must never break downstream imports**. The new `hydrator/__init__.py` must re-export every public symbol previously defined in `hydrator.py` and declare `__all__`, preserving both `from ed_client_core import hydrate_frame` and `from ed_client_core.hydrator import hydrate_frame`.
+
+#### Package-by-Feature vs. Package-by-Layer Invariants
+
+Inside any promoted subpackage, organize private files strictly by **Package-by-Feature (Functional Cohesion)** rather than **Package-by-Layer (Technical Structure)**:
+
+| Rule | Enforcement Invariant |
+| :--- | :--- |
+| **Private Prefix (`_`)** | All internal implementation modules inside a subpackage must use a leading underscore (`_status.py`, `_journal.py`). Only `__init__.py` is public. |
+| **Functional Cohesion** | Group code by **what data shape or capability it owns** (`_status.py`, `_journal.py`) so fixing a bug requires opening one file (Locality of Change). |
+| **No Junk-Drawer / Layer Files** | Do **not** create structural layer files (`_classes.py`, `_controllers.py`, `_helpers.py`, `_utils.py`) or DDD/Hexagonal layers (`entities/`, `repositories/`, `ports/`) inside a CIP subpackage. |
+| **Shared-Symbol Exception** | Create a structural file (`_errors.py` or `_types.py`) **only** when **2 or more** sibling files inside the subpackage require the exact same exception or type, preventing circular imports. |
+| **Bounded File Size** | Keep each private `_`-prefixed module focused (~50–150 lines) with isolated unit tests. |
+
+#### Subpackage Directory Topology Example (`hydrator/` Promoted)
+
+```text
+src/ed_client_core/
+├── __init__.py             # Top-Level Package Facade (public API)
+├── py.typed                # PEP 561 typing marker
+├── envelope.py             # Remains a single Module (< 300 lines)
+├── filters.py              # Remains a single Module (< 300 lines)
+├── protocols.py            # PEP 544 Protocol seams for testing
+├── stream.py               # Composes ed-transport + pipeline
+└── hydrator/               # Promoted Subpackage (Package-by-Feature)
+    ├── __init__.py         # Subpackage Facade: re-exports hydrate_frame (__all__)
+    ├── _status.py          # Private: Status.json & 64-bit bitmask hydration
+    ├── _journal.py         # Private: Frontier Journal event hydration
+    └── _errors.py          # Private (Exception Rule): HydrationError shared by _status & _journal
+```
+
 ---
 
 ## 3. Best Practices: Core Ingestion Package (CIP) Architecture

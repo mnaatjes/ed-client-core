@@ -10,4 +10,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Initialized `ed-client-core` repository with standard `.gitignore`, `README.md`, and Unified Process `architecture/` governance scaffold.
 - Authored Inception RFC `architecture/rfcs/0001_flat_modular_core_ingestion_package_architecture.md` documenting Flat Modular Library + Top-Level Facade best practices, Core Ingestion Package architecture, and governing Python PEPs.
+- Expanded RFC-0001 (Section 2.3) with Python Package/Module/Subpackage terminology, Module-to-Subpackage promotion invariants, Package-by-Feature rules, and a `hydrator/` subpackage directory topology example.
 - Initialized Barry Boehm Master Risk Register in `architecture/risk/risk-list.md`.
