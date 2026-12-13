@@ -33,9 +33,9 @@ A core package maintainer adds a new curated public symbol to `src/ed_client_cor
 
 ## 4. Basic Flow (Main Success Scenario — Adding a Public Symbol)
 
-1. The Maintainer verifies that the new symbol is a genuine public entrypoint, configuration type, or public exception (not an internal helper) to prevent facade bloat (`RISK-14`).
+1. The Maintainer verifies that the new symbol is a genuine public entrypoint, configuration type, or public exception (not an internal helper) to prevent facade bloat (`RISK-05`).
 2. The Maintainer adds an explicit re-export (`from .<module> import <Symbol> as <Symbol>`) and appends `"<Symbol>"` in alphabetical order to `__all__` in `src/ed_client_core/__init__.py`.
-3. The Maintainer confirms `__init__.py` contains zero executable logic or import-time side effects (`RISK-12`).
+3. The Maintainer confirms `__init__.py` contains zero executable logic or import-time side effects (`RISK-07`).
 4. The Maintainer adds a public-import assertion to the test suite verifying `<Symbol>` is importable from `ed_client_core` and present in `ed_client_core.__all__`.
 5. The Maintainer runs `ruff`, `mypy --strict`, and `pytest`; all checks pass.
 6. The Maintainer records the addition under `### Added` in `CHANGELOG.md` (eligible for a **MINOR** SemVer release).
@@ -48,7 +48,7 @@ A core package maintainer adds a new curated public symbol to `src/ed_client_cor
   1. Instead of deleting the symbol immediately in a `MINOR` or `PATCH` release, the Maintainer retains the re-export and emits a `DeprecationWarning` documenting the replacement symbol and target removal version.
   2. The Maintainer logs the deprecation under `### Deprecated` in `CHANGELOG.md`.
   3. Removal of the symbol from `__all__` occurs only in the next **MAJOR** release.
-- **2a. Wildcard Import or Implicit Re-Export Detected (`RISK-13`):**
+- **2a. Wildcard Import or Implicit Re-Export Detected (`RISK-04`):**
   1. `ruff` (`F403`/`F405`) or `mypy --strict` (`--no-implicit-reexport`) fails on `__init__.py`.
   2. The Maintainer replaces the wildcard or bare import with explicit `as` re-export syntax and updates `__all__`, then re-runs Step 5.
 - **3a. Optional Heavy Dependency Added (PEP 562 Lazy Loading):**

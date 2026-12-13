@@ -47,11 +47,11 @@ A downstream package maintainer declares `ed-client-core` as a direct dependency
   1. The Maintainer needs a pure leaf primitive from a specific public module or subpackage (e.g., `from ed_client_core.<submodule> import <PublicFunction>`).
   2. Python resolves the symbol cleanly through the submodule's public `__all__` surface.
   3. Flow resumes at Step 4.
-- **2b. Attempted Private Module Bypass (Violation — `RISK-06`):**
+- **2b. Attempted Private Module Bypass (Violation — `RISK-01`):**
   1. The Maintainer attempts to import a `_`-prefixed internal module (e.g., `from ed_client_core.<subpackage>._internal import ...`).
   2. Linting / code review flags the private cross-package import as a boundary violation.
   3. The Maintainer replaces the import with the supported public symbol from the Top-Level Facade or requests a formal public API addition.
-- **5a. Missing `py.typed` Marker or Unexported Symbol (`RISK-05`):**
+- **5a. Missing `py.typed` Marker or Unexported Symbol (`RISK-09`):**
   1. `mypy --strict` fails with `import-not-found`, `attr-defined`, or implicit `Any` errors.
   2. The Maintainer files a defect against `ed-client-core` to restore `py.typed` or explicit `__all__` exports.
 
