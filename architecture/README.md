@@ -22,7 +22,7 @@ This directory is the Single Source of Truth (SSoT) for internal engineering gov
 
 | Directory | UP Discipline | Document Standard | Status |
 | :--- | :--- | :--- | :--- |
-| [`rfcs/`](rfcs/) | Inception — Consensus | Collaborative Engineering RFCs | Active (`0001` drafted) |
+| [`rfcs/`](rfcs/) | Inception — Consensus | Collaborative Engineering RFCs | Active (`0001`–`0002` drafted) |
 | [`risk/`](risk/) | Project Management | Barry Boehm Master Risk Register ($RE = P \times I$) | Active (`risk-list.md`) |
 | [`use-cases/`](use-cases/) | Requirements | RUP Use-Case Specifications (Cockburn Sea-Level) | Active (`UC-01`–`UC-04` drafted) |
 | [`adr/`](adr/) | Analysis & Design | Immutable MADR 3.0 Decision Records | Indexed (`README.md`) |
