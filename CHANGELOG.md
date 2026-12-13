@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Initialized `ed-client-core` repository with standard `.gitignore`, `README.md`, and Unified Process `architecture/` governance scaffold.
 - Authored Inception RFC `architecture/rfcs/0001_flat_modular_core_ingestion_package_architecture.md` documenting Flat Modular Library + Top-Level Facade best practices, Core Ingestion Package architecture, and governing Python PEPs.
-- Expanded RFC-0001 (Section 2.3) with Python Package/Module/Subpackage terminology, Module-to-Subpackage promotion invariants, Package-by-Feature rules, and a `hydrator/` subpackage directory topology example.
-- Added 6 non-business-logic Flat Modular Core Architecture risks (`RISK-06`–`RISK-11`) to `architecture/risk/risk-list.md`.
-- Authored 3 non-business-logic architectural RUP Use-Case Specifications (`UC-01`, `UC-02`, `UC-03`) under `architecture/use-cases/` covering Top-Level Facade consumption, Module-to-Subpackage promotion, and PEP 544 Protocol test injection.
+- Expanded RFC-0001 (Sections 2.3 and 2.4) with Python Package/Module/Subpackage terminology, Module-to-Subpackage promotion invariants, Package-by-Feature rules, Top-Level Facade (`__init__.py`) invariants (including PEP 562), and a `hydrator/` subpackage directory topology example.
+- Added 9 non-business-logic Flat Modular Core Architecture and Top-Level Facade risks (`RISK-06`–`RISK-14`) to `architecture/risk/risk-list.md`.
+- Authored 4 non-business-logic architectural RUP Use-Case Specifications (`UC-01`–`UC-04`) under `architecture/use-cases/` covering Top-Level Facade consumption, Module-to-Subpackage promotion, PEP 544 Protocol test injection, and Facade symbol evolution/deprecation.
 - Initialized Barry Boehm Master Risk Register in `architecture/risk/risk-list.md`.

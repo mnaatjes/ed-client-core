@@ -107,6 +107,38 @@ src/ed_client_core/
     └── _errors.py          # Private (Exception Rule): HydrationError shared by _status & _journal
 ```
 
+### 2.4 Top-Level Facade (`__init__.py`) Rules & Invariants
+
+Independent of business logic, `src/ed_client_core/__init__.py` acts as the package's curated public boundary and must obey **5 strict architectural invariants**:
+
+| Invariant | Rule | Rationale |
+| :--- | :--- | :--- |
+| **1. Zero Logic & Zero Import-Time Side Effects** | `__init__.py` contains **no implementation logic**—only re-exports, `__all__`, and optional `__version__`. Importing the package must never open sockets, read environment variables, configure root loggers, or mutate global state. | Guarantees fast, deterministic `import` in tests, CLIs, and type checkers (`RISK-12`). |
+| **2. Explicit `__all__` & Explicit Re-Exports** | Ban wildcard imports (`from .mod import *`). Declare a sorted `__all__` list and use explicit re-export syntax (`from .stream import HydratedStream as HydratedStream`). | Satisfies `mypy --strict` (`--no-implicit-reexport`) and prevents accidental leakage of internal helpers (`RISK-13`). |
+| **3. Curated Minimal Surface Area** | Export only primary entrypoints, configuration dataclasses, public exceptions, and core protocols (~5–15 symbols). Keep internal helpers out of `__init__.py`. | Minimizes public API surface so internal modules can be refactored freely without breaking callers (`RISK-14`). |
+| **4. SemVer Stability Contract** | Every symbol listed in `__all__` is a binding Semantic Versioning promise. Renaming or removing any symbol in `__all__` requires a `DeprecationWarning` cycle or a **MAJOR** version bump. | Protects downstream packages (`ed-state-client`, `ed-event-client`) from surprise breaking upgrades. |
+| **5. Fast Startup (PEP 562 Lazy Loading)** | Keep top-level imports lightweight. If an optional heavy dependency is ever introduced, load it lazily via module-level `__getattr__` (PEP 562) rather than eagerly at import time. | Keeps baseline package import latency minimal for all consumers. |
+
+#### Canonical `__init__.py` Pattern
+
+```python
+"""Public Top-Level Facade for ed-client-core."""
+
+from .envelope import unwrap_envelope as unwrap_envelope
+from .filters import HistoricalFrameFilter as HistoricalFrameFilter
+from .hydrator import hydrate_frame as hydrate_frame
+from .stream import HydratedStream as HydratedStream
+from .stream import StreamConfig as StreamConfig
+
+__all__ = [
+    "HistoricalFrameFilter",
+    "HydratedStream",
+    "StreamConfig",
+    "hydrate_frame",
+    "unwrap_envelope",
+]
+```
+
 ---
 
 ## 3. Best Practices: Core Ingestion Package (CIP) Architecture
@@ -154,6 +186,7 @@ The following PEPs directly govern the packaging, typing, dependency declaration
 | **PEP 621** | *Storing Project Metadata in `pyproject.toml`* | Standardizes `[project]` metadata (`name`, `version`, `requires-python`, `dependencies`) across all `ed-*` repositories. |
 | **PEP 544** | *Protocols: Structural Subtyping (Static Duck Typing)* | Enables lightweight dependency injection in `protocols.py` (`class RawFrameStream(Protocol)`) so `stream.py` stays decoupled from concrete `ed-transport` internals during unit tests—without ABC inheritance boilerplate. |
 | **PEP 561** | *Distributing and Packaging Type Information* | Requires an empty `src/ed_client_core/py.typed` marker file so downstream strict MyPy checks in `ed-state-client` and `ed-event-client` trust `ed-client-core`'s type annotations. |
+| **PEP 562** | *Module `__getattr__` and `__dir__`* | Enables lazy loading of optional heavy dependencies or emitting `DeprecationWarning` on deprecated Top-Level Facade symbols without slowing down baseline `import ed_client_core`. |
 | **PEP 525** | *Asynchronous Generators* | Governs `async def open_stream(...) -> AsyncIterator[...]: yield ...`, providing native `async for` consumption and natural backpressure. |
 | **PEP 420** | *Implicit Namespace Packages* | Explains why `ed-client-core` intentionally uses a **regular package** (with `__init__.py` as the Top-Level Facade) rather than an implicit namespace package, ensuring explicit public API exports via `__all__`. |
 | **PEP 8** | *Style Guide for Python Code (`__all__` & Imports)* | Governs explicit `__all__` declaration in `__init__.py`, snake_case module naming, and clean top-level public vs. `_private` naming boundaries. |
