@@ -3,12 +3,12 @@ title: "ADR-0005: Typed Control-Plane DTOs and Inner Game-Timestamp Historical F
 tags: ["architecture", "adr", "madr", "control-plane", "historical-filter", "ed-client-core"]
 created_at: "2026-12-14"
 last_updated_at: "2026-12-14"
-status: "draft"
+status: "accepted"
 ---
 
 # ADR-0005: Typed Control-Plane DTOs and Inner Game-Timestamp Historical Filtering
 
-- **Status:** `draft`
+- **Status:** `accepted`
 - **Date:** 2026-12-14
 - **Deciders:** Repository Owner (`mnaatjes`), Engineering Architecture Agent
 - **Target Release:** `v0.2.0`

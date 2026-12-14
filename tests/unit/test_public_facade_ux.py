@@ -23,10 +23,13 @@ from ed_client_core import (
 )
 
 EXPECTED_PUBLIC_EXPORTS = {
+    "FileDeltaEvent",
     "HistoricalFrameFilter",
     "HydratedStream",
     "RawFrameStreamProtocol",
     "StreamConfig",
+    "StreamConnectedEvent",
+    "TelemetryAuditEvent",
     "__version__",
     "hydrate_frame",
     "hydrate_journal_event",

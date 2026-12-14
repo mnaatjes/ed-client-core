@@ -10,6 +10,7 @@ from typing import Any, cast
 from ed_models import JournalEvent, StatusTelemetry
 from ed_transport import AsyncTransportClient, create_async_transport_client
 
+from ed_client_core.control import ControlFrame, hydrate_control_frame
 from ed_client_core.envelope import unwrap_envelope
 from ed_client_core.filters import HistoricalFrameFilter
 from ed_client_core.hydrator import hydrate_frame
@@ -102,7 +103,9 @@ class HydratedStream:
             )
         return cast(RawFrameStreamProtocol, self._owned_client)
 
-    async def __aiter__(self) -> AsyncIterator[StatusTelemetry | JournalEvent]:
+    async def __aiter__(
+        self,
+    ) -> AsyncIterator[StatusTelemetry | JournalEvent | ControlFrame]:
         source = self._active_source()
         endpoint = (
             self._config.endpoint
@@ -114,6 +117,16 @@ class HydratedStream:
                 frame = _coerce_frame_mapping(raw_item)
                 if frame is None:
                     _logger.warning("Skipping unparseable raw stream frame: %r", raw_item)
+                    continue
+                control = hydrate_control_frame(frame)
+                if control is not None:
+                    yield control
+                    continue
+                if frame.get("topic") in {"telemetry.audit", "telemetry.file_delta"}:
+                    _logger.debug(
+                        "Skipping malformed control frame on topic=%s",
+                        frame.get("topic"),
+                    )
                     continue
                 if not self._filter.should_accept(frame):
                     continue

@@ -8,7 +8,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PKG_ROOT = REPO_ROOT / "src" / "ed_client_core"
 
-PURE_LEAF_MODULES = {"envelope", "filters", "hydrator"}
+PURE_LEAF_MODULES = {"control", "envelope", "filters", "hydrator"}
 BANNED_LEAF_IMPORTS = {"aiohttp", "ed_transport", "httpx", "requests", "socket", "stream", "urllib"}
 
 
@@ -74,9 +74,10 @@ def test_internal_import_graph_is_acyclic() -> None:
 ALLOWED_INTERNAL_IMPORTS: dict[str, set[str]] = {
     "envelope": set(),
     "protocols": set(),
+    "control": {"envelope"},
     "filters": {"envelope"},
     "hydrator": {"envelope"},
-    "stream": {"envelope", "filters", "hydrator", "protocols"},
+    "stream": {"control", "envelope", "filters", "hydrator", "protocols"},
 }
 
 
