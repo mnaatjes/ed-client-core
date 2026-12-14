@@ -12,7 +12,7 @@ from .protocols import RawFrameStreamProtocol as RawFrameStreamProtocol
 from .stream import HydratedStream as HydratedStream
 from .stream import StreamConfig as StreamConfig
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "FileDeltaEvent",

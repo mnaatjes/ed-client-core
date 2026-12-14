@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
 ### Added
 - Added `ed_client_core.control` defining frozen control-plane DTOs (`StreamConnectedEvent`, `FileDeltaEvent`, `TelemetryAuditEvent`) and `hydrate_control_frame()`, re-exported from `ed_client_core` (ADR-0005).
 - Updated `HydratedStream` to route SSE control-plane frames cleanly into typed control DTOs prior to historical filtering and game-event hydration, eliminating `event='connected'` leakage into `JournalEvent`.
