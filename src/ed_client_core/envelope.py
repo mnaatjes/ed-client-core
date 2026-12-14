@@ -42,15 +42,15 @@ def unwrap_envelope(raw: Mapping[str, Any] | str) -> dict[str, Any] | None:
 
 
 def extract_frame_timestamp(raw: Mapping[str, Any]) -> str | None:
-    """Extract an ISO-8601 timestamp string from a raw frame or its unwrapped payload."""
-    outer_ts = raw.get("timestamp")
-    if isinstance(outer_ts, str) and outer_ts.strip():
-        return outer_ts.strip()
-
+    """Extract an ISO-8601 timestamp, preferring the inner game payload over outer arrival time."""
     unwrapped = unwrap_envelope(raw)
     if unwrapped is not None:
         inner_ts = unwrapped.get("timestamp")
         if isinstance(inner_ts, str) and inner_ts.strip():
             return inner_ts.strip()
+
+    outer_ts = raw.get("timestamp")
+    if isinstance(outer_ts, str) and outer_ts.strip():
+        return outer_ts.strip()
 
     return None
