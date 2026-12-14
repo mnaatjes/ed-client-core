@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Added `ed_client_core.control` defining frozen control-plane DTOs (`StreamConnectedEvent`, `FileDeltaEvent`, `TelemetryAuditEvent`) and `hydrate_control_frame()`, re-exported from `ed_client_core` (ADR-0005).
+- Updated `HydratedStream` to route SSE control-plane frames cleanly into typed control DTOs prior to historical filtering and game-event hydration, eliminating `event='connected'` leakage into `JournalEvent`.
+- Updated `extract_frame_timestamp()` in `envelope.py` to prefer inner unwrapped game-event `timestamp` over outer server emission `timestamp`, ensuring `HistoricalFrameFilter` accurately drops pre-connection replay bursts.
+- Upgraded pinned `ed-transport` dependency to `v0.2.1` (RFC 7807 `ProblemDetailsDTO` and `TransportHttpError`).
+
 ## [0.1.0] - 2026-12-13
 
 ### Added
