@@ -19,3 +19,4 @@ All Architectural Decision Records (ADRs) follow the **MADR 3.0** format and are
 | [ADR-0002](0002_ingestion_pipeline_invariants_and_ci_enforcement.md) | Ingestion Pipeline Invariants, Subpackage Governance, and CI Enforcement Extensions (Process 1) | `accepted` | 2026-12-13 | — |
 | [ADR-0003](0003_core_ingestion_modules_and_subpackages_design_and_testing.md) | Design, Scope Boundaries, and Offline Unit Testing of Core Ingestion Modules and Subpackages (Process 2) | `accepted` | 2026-12-13 | — |
 | [ADR-0004](0004_top_level_facade_exposure_and_ux_verification.md) | Top-Level Facade Exposure, Downstream UX Ergonomics, and Facade Verification (Process 3) | `accepted` | 2026-12-13 | — |
+| [ADR-0005](0005_control_plane_dtos_and_inner_timestamp_filtering.md) | Typed Control-Plane DTOs and Inner Game-Timestamp Historical Filtering | `draft` | 2026-12-14 | — |
