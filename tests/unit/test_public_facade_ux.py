@@ -24,6 +24,7 @@ from ed_client_core import (
 
 EXPECTED_PUBLIC_EXPORTS = {
     "FileDeltaEvent",
+    "GameProcessEvent",
     "HistoricalFrameFilter",
     "HydratedStream",
     "RawFrameStreamProtocol",
