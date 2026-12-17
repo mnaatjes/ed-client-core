@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ed-client-core"
-version = "0.1.1"
+version = "0.2.0"
 description = "Core telemetry ingestion library (envelope unwrapping, ed-models hydration, historical frame filtering) for Elite Dangerous clients"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -62,7 +62,7 @@ asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 
 [tool.bumpversion]
-current_version = "0.1.1"
+current_version = "0.2.0"
 parse = "(?P<major>\\d+)\\.(?P<minor>\\d+)\\.(?P<patch>\\d+)"
 serialize = ["{major}.{minor}.{patch}"]
 search = "{current_version}"

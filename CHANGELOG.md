@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 - Added frozen `GameProcessEvent` control-plane DTO, `hydrate_game_process_payload()`, and `telemetry.lifecycle` hydration in `hydrate_control_frame()`, re-exported from `ed_client_core` ([ADR 0006](architecture/adr/0006_game_process_control_plane_dto_and_lifecycle_hydration.md), [SDD 0001](architecture/designs/0001_game_process_event_hydration_and_status_client_design.md), `#7`).
 - Added `HydratedStream.get_game_process_status()` for point-in-time `GET /api/v1/system/game-process` queries and added `telemetry.lifecycle` to malformed control-frame filtering.
