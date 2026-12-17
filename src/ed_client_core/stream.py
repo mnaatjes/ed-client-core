@@ -10,7 +10,12 @@ from typing import Any, cast
 from ed_models import JournalEvent, StatusTelemetry
 from ed_transport import AsyncTransportClient, create_async_transport_client
 
-from ed_client_core.control import ControlFrame, hydrate_control_frame
+from ed_client_core.control import (
+    ControlFrame,
+    GameProcessEvent,
+    hydrate_control_frame,
+    hydrate_game_process_payload,
+)
 from ed_client_core.envelope import unwrap_envelope
 from ed_client_core.filters import HistoricalFrameFilter
 from ed_client_core.hydrator import hydrate_frame
@@ -103,6 +108,30 @@ class HydratedStream:
             )
         return cast(RawFrameStreamProtocol, self._owned_client)
 
+    async def get_game_process_status(
+        self,
+        *,
+        endpoint: str = "/api/v1/system/game-process",
+    ) -> GameProcessEvent | None:
+        """Query the current host game process lifecycle state from ed-telemetry REST API."""
+        client = self._owned_client
+        if client is None:
+            client = create_async_transport_client(default_headers=self._build_default_headers())
+            self._owned_client = client
+        url = f"{self._config.base_url.rstrip('/')}/{endpoint.lstrip('/')}"
+        try:
+            response = await client.get_async(url)
+        except Exception:
+            _logger.exception("Failed to query game process status from %s", url)
+            return None
+        if not response.is_success:
+            _logger.debug("Game process status endpoint returned non-success for %s", url)
+            return None
+        parsed = unwrap_envelope(response.text)
+        if parsed is None:
+            return None
+        return hydrate_game_process_payload(parsed)
+
     async def __aiter__(
         self,
     ) -> AsyncIterator[StatusTelemetry | JournalEvent | ControlFrame]:
@@ -122,7 +151,11 @@ class HydratedStream:
                 if control is not None:
                     yield control
                     continue
-                if frame.get("topic") in {"telemetry.audit", "telemetry.file_delta"}:
+                if frame.get("topic") in {
+                    "telemetry.audit",
+                    "telemetry.file_delta",
+                    "telemetry.lifecycle",
+                }:
                     _logger.debug(
                         "Skipping malformed control frame on topic=%s",
                         frame.get("topic"),

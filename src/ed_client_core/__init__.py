@@ -1,6 +1,7 @@
 """Public Top-Level Facade for ed-client-core."""
 
 from .control import FileDeltaEvent as FileDeltaEvent
+from .control import GameProcessEvent as GameProcessEvent
 from .control import StreamConnectedEvent as StreamConnectedEvent
 from .control import TelemetryAuditEvent as TelemetryAuditEvent
 from .envelope import unwrap_envelope as unwrap_envelope
@@ -16,6 +17,7 @@ __version__ = "0.1.1"
 
 __all__ = [
     "FileDeltaEvent",
+    "GameProcessEvent",
     "HistoricalFrameFilter",
     "HydratedStream",
     "RawFrameStreamProtocol",
