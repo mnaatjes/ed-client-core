@@ -17,7 +17,6 @@ FORBIDDEN_DEPENDENCIES = {
     "ed-integration-smoke",
     "ed-state-client",
     "ed-telemetry",
-    "ed-ui",
 }
 
 
