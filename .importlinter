@@ -1,0 +1,13 @@
+[importlinter]
+root_package = ed_client_core
+
+[importlinter:contract:core_layering]
+name = Core ingestion inward layering (FAC-09)
+type = layers
+layers =
+    ed_client_core.stream
+    ed_client_core.hydrator
+    ed_client_core.filters
+    ed_client_core.control
+    ed_client_core.envelope
+    ed_client_core.protocols
