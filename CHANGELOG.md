@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-30
+
+### Added
+- Added `.importlinter` inward layering contract (`FAC-09`) and `tests/architecture/test_facade_invariants.py` (`FAC-01`, `FAC-09`, `FAC-10`, `#9`).
+
+### Changed
+- Bumped `ed-models` dependency to `v0.2.2` and `ed-transport` dependency to `v0.3.1` (`#9`).
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
