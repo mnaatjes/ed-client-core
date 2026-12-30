@@ -22,6 +22,7 @@ def main() -> None:
     """Execute all automated governance, typing, and test gates sequentially."""
     python_bin = sys.executable
     gates: list[tuple[str, list[str]]] = [
+        ("uv lock check", ["uv", "lock", "--check"]),
         ("Ruff lint check", [python_bin, "-m", "ruff", "check", "."]),
         ("Ruff format check", [python_bin, "-m", "ruff", "format", "--check", "."]),
         ("MyPy strict type check", [python_bin, "-m", "mypy", "src", "scripts", "tests"]),
