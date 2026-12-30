@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-ed-models = { git = "https://github.com/mnaatjes/ed-models.git", tag = "v0.2.2" }
+ed-models = { git = "https://github.com/mnaatjes/ed-models.git", tag = "v0.2.3" }
 ed-transport = { git = "https://github.com/mnaatjes/ed-transport.git", tag = "v0.3.1" }
 
 [project.optional-dependencies]
